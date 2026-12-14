@@ -1,0 +1,257 @@
+-- net.lua - networking toolkit for MiniOS (disk toolkit)
+-- Install: copy to /toolkits/net.lua.
+-- Commands: dev, net, open, close, ports, ping, send, broadcast, recv,
+--           wget, curl, post, put, b64, unb64, install, update.
+local C=component
+local mad=C.list("modem")()
+local md=mad and C.proxy(mad)or nil
+local it=fd("internet")
+
+-- Real OC returns the response asynchronously: read may return "" before
+-- data arrives, so loop until EOF or a short idle timeout.
+local function rd(h)
+  local t={}
+  local k=0
+  while k<200 do
+    local c=h.read(4096)
+    if c==nil then break end
+    if c~=""then t[#t+1]=c k=0 else k=k+1 computer.pullSignal(.1) end
+  end
+  h.close()
+  return table.concat(t)
+end
+
+local function show(h,max)
+  local d=rd(h)
+  W(d:sub(1,max or 2048))
+  if d:sub(-1)~="\n"then W"\n"end
+end
+
+-- Remember the current volume as the boot volume (the EEPROM data field), so the
+-- next boot loads /toolkits from it instead of landing on another filesystem.
+-- Returns true when the address could be stored (read-only EEPROMs refuse).
+local function saveVol()
+  local a=fs and fs.address
+  if not a then
+    for x,t in C.list()do
+      if t=="filesystem"then
+        local ok,p=pcall(C.proxy,x)
+        if ok and p==fs then a=x break end
+      end
+    end
+  end
+  local e=a and C.list("eeprom")()
+  if not e then return false end
+  local ok,r=pcall(C.invoke,e,"setData",a)
+  return ok and r~=false
+end
+
+D.dev=function()for a,t in C.list()do W(t.." "..a.."\n")end end
+
+D.net=function()
+  W("modem "..(mad or"none").."\n")
+  if md then
+    local ok,s=pcall(md.getStrength)
+    if ok then W("strength "..tostring(s).."\n")end
+  end
+  W("internet "..(it and"on"or"off").."\n")
+end
+
+D.open=function(a)
+  local p=tonumber(a)
+  if md and p then md.open(p)end
+end
+
+D.close=function(a)
+  local p=tonumber(a)
+  if md and p then md.close(p)end
+end
+
+D.ports=function()
+  if not md then W"nm\n"return end
+  local ok,t=pcall(md.getOpenPorts)
+  W(ok and table.concat(t," ")or"?" )
+  W"\n"
+end
+
+-- ping host[:port] [-c n] - TCP connect probe (OC has no ICMP)
+D.ping=function(a)
+  if not it then W"nw\n"return end
+  local t={}
+  for x in a:gmatch("%S+")do t[#t+1]=x end
+  local n=3
+  if t[1]=="-c"then n=tonumber(t[2])or 3 table.remove(t,1) table.remove(t,1)end
+  local spec=t[1]
+  if not spec then W("ping host[:port] [-c n]\n")return end
+  local host,port=spec:match("^([^:]+):(%d+)$")
+  if not host then host=spec port=80 end
+  local upd=computer.uptime
+  local okn=0
+  for i=1,n do
+    local t0=upd and upd()or 0
+    local s,e=it.connect(host,port)
+    local good=false
+    if s then
+      local r,err
+      if s.finishConnect then r,err=s.finishConnect()else r=true end
+      good=r and true or false
+      if not good then e=err end
+      if s.close then s.close()end
+    end
+    local ms=math.floor(((upd and upd()or 0)-t0)*1000)
+    if good then okn=okn+1 W(i.." ok "..ms.."ms\n")
+    else W(i.." fail "..tostring(e or"err").."\n")end
+  end
+  W(okn.."/"..n.." ok\n")
+end
+
+D.send=function(a)
+  local d,p,m=a:match("(%S+)%s+(%d+)%s*(.*)")
+  if md and d then
+    if d=="*"then md.broadcast(tonumber(p),m)else md.send(d,tonumber(p),m)end
+  end
+end
+
+D.broadcast=function(a)
+  local p,m=a:match("(%d+)%s*(.*)")
+  if md and p then md.broadcast(tonumber(p),m)end
+end
+
+D.recv=function(a)
+  local p,t,n=a:match("^(%d+)%s*(%d*)%s*(%d*)$")
+  if not(md and p)then return end
+  p=tonumber(p)
+  local to=tonumber(t)or 10
+  n=tonumber(n)or 1
+  md.open(p)
+  for i=1,n do
+    local e,s,l,m
+    while true do
+      local x,_,sa,po,_,ms=computer.pullSignal(to)
+      if not x then break end
+      if x=="modem_message"then e=true s=sa l=po m=ms break end
+    end
+    if not e then
+      if i==1 then W"to\n"end
+      break
+    end
+    W(s..":"..l.." "..tostring(m).."\n")
+  end
+  md.close(p)
+end
+
+D.wget=function(a)
+  a=a:match("^%s*(.-)%s*$")
+  for _=1,2 do
+    if a:sub(1,3)=="-f "then a=a:sub(4)end
+  end
+  local u,f=a:match("^(%S+)%s*(%S*)$")
+  if not u then W("wget [-f] url [file]\n")return end
+  if not it then W"nw\n"return end
+  local h,e=it.request(u)
+  if not h then W("er "..tostring(e).."\n")return end
+  local d=rd(h)
+  if f~=""then
+    if V(A(f),d)then W("ok "..#d.."B\n")else W"er\n"end
+  else W(d:sub(1,2048))end
+end
+
+D.curl=function(a)
+  if not it then W"nw\n"return end
+  local h,e=it.request(a)
+  if not h then W("er "..tostring(e).."\n")return end
+  show(h)
+end
+
+D.post=function(a)
+  if not it then W"nw\n"return end
+  local u,d=a:match("^(%S+)%s*(.*)$")
+  local h,e=it.request(u,d)
+  if not h then W("er "..tostring(e).."\n")return end
+  show(h)
+end
+
+D.put=function(a)
+  if not it then W"nw\n"return end
+  local u,f=a:match("^(%S+)%s+(%S+)$")
+  if not u then W("put url file\n")return end
+  local d=R(A(f))
+  if d==nil then W"nf\n"return end
+  local h,e=it.request(u,d)
+  if not h then W("er "..tostring(e).."\n")return end
+  show(h)
+end
+
+D.b64=function(a)
+  if it and it.encodeBase64 then W(it.encodeBase64(a).."\n")else W"ns\n"end
+end
+
+D.unb64=function(a)
+  if it and it.decodeBase64 then W(it.decodeBase64(a).."\n")else W"ns\n"end
+end
+
+-- Download every toolkit into /toolkits and load it immediately.
+-- install            -> https://m.zip132sy.asia/ (MiniOS repo raw fallback)
+-- install <base-url> -> custom mirror directory (must end with /)
+D.installall=nil
+function installall(a)
+  if not it then W"nw\n"return end
+  local M="https://m.zip132sy.asia/"
+  local B={a~=""and a or M}
+  if a==""then
+    B[2]="https://raw.githubusercontent.com/zip132sy/MiniOS/main/minios-plugins/"
+    B[3]="https://gitee.com/zip132sy/MiniOS/raw/main/minios-plugins/"
+  end
+  if not fs.isDirectory("/toolkits")then fs.makeDirectory("/toolkits")end
+  local saved=0
+  for _,n in ipairs{"net","repl","files","sys","nano","mount","text","sh","pkg"}do
+    local d
+    for _,b in ipairs(B)do
+      local u=(b:sub(-1)=="/"and b or b.."/")..n..".lua"
+      local h=it.request(u)
+      if h then
+        local x=rd(h)
+        if x~=""then d=x break end
+      end
+    end
+    if d and d~=""then
+      if V("/toolkits/"..n..".lua",d)then
+        W(n.." ok\n")
+        pcall(lf,"/toolkits/"..n..".lua")
+        saved=saved+1
+      else W(n.." ro\n")end
+    else W(n.." failed\n")end
+  end
+  if saved>0 then W(saveVol()and"vol ok\n"or"vol ro\n")end
+end
+
+D.install=function(a)installall(a)end
+
+-- update [base-url] - one-key update: fetch the MiniOS core, flash the EEPROM,
+-- refresh every toolkit and reboot so the new core takes effect.
+D.update=function(a)
+  if not it then W"nw\n"return end
+  local base=a~=""and(a:sub(-1)=="/"and a or a.."/")or"https://m.zip132sy.asia/"
+  local U={base.."minios.efi","https://raw.githubusercontent.com/zip132sy/MiniOS/main/minios.efi","https://gitee.com/zip132sy/MiniOS/raw/main/minios.efi"}
+  local core
+  for _,u in ipairs(U)do
+    local h=it.request(u)
+    if h then
+      local x=rd(h)
+      if x~=""and x:sub(1,8)=="--MiniOS"then core=x break end
+    end
+  end
+  if not core then W"up nf\n"return end
+  if #core>4096 then W"up big\n"return end
+  local ea=C.list("eeprom")()
+  local ee=ea and C.proxy(ea)
+  if not(ee and ee.set)then W"ne\n"return end
+  local ok,r,m=pcall(ee.set,core)
+  if not ok or r==false then W("fl er "..tostring(ok and m or r).."\n")return end
+  V("/minios.lua",core)
+  W"core ok\n"
+  installall(a)
+  W"reboot\n"
+  computer.shutdown(1)
+end
+
