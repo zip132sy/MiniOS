@@ -267,8 +267,12 @@ Rules and conventions:
   - updates an explicitly listed outdated package directly.
 - Version comparison compares dotted numeric parts (`1.10 > 1.2`).
 - Other useful commands: `pkg list` (`*` installed, `^` update available),
+  `pkg search <word...>` / `pkg find <word...>` (case-insensitive search in
+  names and descriptions; all words must match),
   `pkg info <name>`, `pkg outdated`/`pkg check`, `pkg upgrade [name...]`,
-  `pkg remove <name...>`, `pkg update`.
+  `pkg remove <name...>`, `pkg update`. A missing package name during
+  `pkg install` prints `dep <name>` with a close-match suggestion when one
+  exists (for example `dep rebot (robot?)`).
 
 ### Adding a package (contributor checklist)
 

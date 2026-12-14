@@ -48,6 +48,7 @@ Packages and apps live in a separate repository:
 
 ```
 pkg                     list packages (* installed, ^ update available)
+pkg search <word...>    search package names and descriptions
 pkg info <name>         details, dependencies and installed version
 pkg install <name...>   install packages and resolve dependencies
 pkg update              refresh index and list available updates
