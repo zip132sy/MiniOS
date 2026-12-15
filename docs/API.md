@@ -269,13 +269,17 @@ users and denies comments, likes, friend requests and private messages.
   `POST /posts/:id/delete`.
 - Friends: `GET /friends`, `POST /friends/request|accept|reject|cancel|remove {uid}`.
 - Blacklist: `GET /blocks`, `POST /blocks/add|remove {uid}`.
+- Settings: `GET /settings`, `POST /settings {hide_blocked_public}` (default
+  `true`: hide blacklisted users from the `public` feed; settings off still
+  blocks interactions and `all` feed already hides blacklisted users).
 - Groups: `GET /groups`, `POST /groups {name}`, `GET /groups/:id`,
   `POST /groups/:id/members/add|remove`, `GET|POST /groups/:id/messages`
   (`?after=<id>&limit=100` for polling), `POST /groups/:id/leave`.
 - Private chat: `GET /chats`, `GET|POST /private/:uid/messages`
   (`?after=<id>&limit=100` for polling).
-- Post visibility: `public` (server-wide, default) or `friends` (only author
-  and accepted friends). Guests only ever see `public` posts.
+- Post visibility: `public` (server-wide, default), `friends` (all accepted
+  friends) or `selected` (only listed accepted friends, passed as
+  `audience: [uid...]` to `POST /posts`). Guests only ever see `public` posts.
 
 The `chat` package uses `chat` interactively or CLI subcommands (`register`,
 `login`, `logout`, `whoami`, `feed`, `post`, `view`, `like`, `comment`,
