@@ -243,7 +243,9 @@ Post/comment/message content is Markdown (headings, **bold**, *italic*,
 the MiniOS `chat` app render it safely.
 Requests are JSON; mutations use `POST`, reads use `GET`. Authenticated
 requests send `Authorization: Bearer <token>`. `POST /register` and
-`POST /login` return a unique `uid` and `token`; usernames are not unique.
+`POST /login` return a unique `uid` and `token`; account names are unique
+(case-insensitive) and login uses `account name + password`, with
+`uid + password` accepted as a fallback when the account name is forgotten.
 Guests (no token) can read public posts and comments, but all write/social
 endpoints return `401 login required`. A block hides posts between the two
 users and denies comments, likes, friend requests and private messages.
