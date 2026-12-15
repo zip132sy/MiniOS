@@ -11,6 +11,7 @@ loads its features from disk toolkits (`/toolkits/*.lua`) and packages
 
 - `minios.efi` - the 4 KB core (shell, screen, input, files, command table)
 - `minios-plugins/` - disk toolkits loaded from `/toolkits/`
+  - `lang.lua` - Chinese/English switching (`lang [en|zh|toggle]`, F2 hotkey)
   - `net.lua` - internet, `wget`/`curl`, `ping`, `update`, `install`
   - `repl.lua` - Lua REPL (`lua`)
   - `files.lua` - `cp`, `mv`, `du`, `tree`, `stat`, ...
@@ -62,6 +63,12 @@ Installing an app automatically installs its missing dependencies; installed
 up-to-date dependencies are skipped, and an outdated dependency asks before
 being updated. Installed packages load automatically at boot from
 `/packages/`.
+
+## Language switching
+
+Run `lang` to toggle between English and Simplified Chinese, `lang zh` /
+`lang en` to select one explicitly, or press `F2` in any program. The
+choice is saved in `/lang.txt`; all toolkits and packages follow it.
 
 ## Drive letters
 

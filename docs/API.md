@@ -442,3 +442,40 @@ end
 - MiniOS standalone repository: https://github.com/zip132sy/MiniOS
 - Package repository: https://github.com/zip132sy/minios-packages
 - Emulator repository: https://github.com/zip132sy/OC-Emulator
+## 11. Language switching (i18n)
+
+MiniOS ships a `lang.lua` toolkit that provides Chinese/English switching for
+all toolkits and packages.
+
+- `lang` or `lang toggle` - toggle between English and Chinese
+- `lang zh` / `lang cn` - switch to Simplified Chinese
+- `lang en` - switch to English (default)
+- `lang status` - show the current language
+- `F2` - global hotkey; `lang.lua` hooks `computer.pullSignal` and toggles the
+  language while passing the key event through so full-screen apps redraw
+
+The current language is stored in the global `LANG` (`"en"` or `"zh"`) and the
+preference is persisted in `/lang.txt`. `lang.lua` is loaded from `/toolkits/`
+at boot and installs `D.lang` / `D.language`.
+
+Apps use a small local helper so they also work in English when `lang.lua` is
+not present (`LANG` is nil and treated as English):
+
+```lua
+local function TR(en, zh, ...)
+  local s = LANG == "zh" and zh or en
+  if select("#", ...) > 0 then return string.format(s, ...) end
+  return s
+end
+
+W(TR("hello from MiniOS\n", "来自 MiniOS 的问候\n"))
+W(TR("Energy: %d / %d", "电量: %d / %d", e, em) .. "\n")
+```
+
+- Wrap every user-visible string with `TR(en, zh, ...)`; keep the English
+  branch identical to the original text.
+- Do not translate command names, key names, component identifiers, URLs,
+  paths, protocol fields, or programmatic short diagnostic tokens.
+- Keep format placeholders identical in both branches.
+- Package index entries may include `desc_zh`; `pkg` displays and searches it
+  when `LANG == "zh"`.
