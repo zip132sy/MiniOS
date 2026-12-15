@@ -95,8 +95,10 @@ g.setForeground(0xFFFFFF)      -- optional
 local ev, addr, char, code = computer.pullSignal(timeout)
 ```
 
-- `ev` is `"key_down"`, `"key_up"`, `"modem_message"`, `"touch"`, ... or `nil`
+- `ev` is `"key_down"`, `"key_up"`, `"modem_message"`, `"touch"`, `"scroll"`, ... or `nil`
   on timeout.
+- Mouse wheel: `ev` is `"scroll"` and the values are `addr, x, y, delta, player`
+  (`delta > 0` scrolls up). `sh.lua` uses it to page through terminal history.
 - For `key_down`, `char` is the character code (or Unicode code point for
   printable input; may be `0` for special keys) and `code` is the key code.
 - **Check both `char` and `code`** for special keys to work on both real
