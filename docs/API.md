@@ -479,3 +479,19 @@ W(TR("Energy: %d / %d", "电量: %d / %d", e, em) .. "\n")
 - Keep format placeholders identical in both branches.
 - Package index entries may include `desc_zh`; `pkg` displays and searches it
   when `LANG == "zh"`.
+### UTF-8 display width helpers (Chinese text)
+
+MiniOS renders CJK characters as 2 screen cells. `lang.lua` therefore exposes
+global helpers that all toolkits and packages can use at runtime:
+
+- `CHW(ch)` / `STRW(s)` - display width of one character / a string
+- `CUTW(s, maxw)` - truncate a string to at most `maxw` display cells without
+  splitting UTF-8 characters
+- `PADW(s, n)` / `RPADW(s, n)` - pad left/right to `n` display cells
+
+Use `CUTW(...)` instead of byte-based `:sub(1, width)` for every screen line,
+status bar, help text and title. Also use `STRW` when calculating layout widths
+(e.g. centering or right-aligning a Chinese label). The shell (`sh.lua`), the
+core `W()` writer and `nano` advance the cursor by the display width of each
+wide character, so adjacent CJK characters render without overlap or missing
+halves.
