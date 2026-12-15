@@ -181,6 +181,13 @@ local function call(p, name, ...)
 end
 ```
 
+On real OpenComputers, methods on `component.proxy(address)` are callable
+tables (`type(method) == "table"` with `__call`), while some emulators expose
+plain functions. Check `if proxy.method then` and call/pcall it directly; do
+**not** test `type(proxy.method) == "function"`, or the method will look
+missing on real OC. The same applies to the computer's own `eeprom`
+(`get`/`set`/`getLabel`/`setLabel`) and modem methods.
+
 Useful component types and APIs:
 
 - **Big Reactors / Extreme Reactors**
