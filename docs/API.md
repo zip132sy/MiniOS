@@ -217,9 +217,54 @@ Useful component types and APIs:
   - Same agent actions (`swing`, `use`, `place`, `drop`, `suck`). Energy is
     read via `computer.energy()` / `computer.maxEnergy()` (not a drone
     component callback).
+- **Microcontroller (`microcontroller`, or `mods` when its device type is
+  `microcontroller`)**
+  - `start()`, `stop()`, `isRunning()`, `lastError()`,
+    `setSideOpen(side, open)`, `isSideOpen(side)`.
+- **Inventory controller (`inventory_controller`)**
+  - `getInventorySize(side)`, `getInventoryName(side)`,
+    `getStackInSlot(side, slot)` (returns `{name,label,size,maxSize,...}`),
+    `suckFromSlot(side, slot, count)`, `dropIntoSlot(side, slot, count)`.
+- **Tank controller (`tank_controller`)**
+  - `getTankCapacity(side)`, `getTankLevel(side)`,
+    `getFluidInTank(side)` (returns `{name,label,amount}` or nil).
 - **System**
   - `component.list("filesystem")` + `getLabel`/`spaceUsed`/`spaceTotal`,
     `component.list("gpu")`, `component.list("internet")`.
+
+### MiniOS Chat server (`chat` package)
+
+The social backend is a Cloudflare Worker with D1 storage at
+`https://m.zip132sy.asia/chat` (fallback `https://minios-chat.1781163812.workers.dev`).
+Requests are JSON; mutations use `POST`, reads use `GET`. Authenticated
+requests send `Authorization: Bearer <token>`. `POST /register` and
+`POST /login` return a unique `uid` and `token`; usernames are not unique.
+Guests (no token) can read public posts and comments, but all write/social
+endpoints return `401 login required`. A block hides posts between the two
+users and denies comments, likes, friend requests and private messages.
+
+- Accounts: `POST /register {username,password}`, `POST /login {uid,password}`,
+  `GET /me`, `POST /me/rename {username}`, `GET /users?q=`, `GET /users/:uid`.
+- Posts: `GET /posts?scope=all|public|friends|mine&limit=30&before=`,
+  `POST /posts {content,visibility}`, `GET /posts/:id`,
+  `POST /posts/:id/comments {content}`, `POST /posts/:id/like` (toggle),
+  `POST /posts/:id/delete`.
+- Friends: `GET /friends`, `POST /friends/request|accept|reject|cancel|remove {uid}`.
+- Blacklist: `GET /blocks`, `POST /blocks/add|remove {uid}`.
+- Groups: `GET /groups`, `POST /groups {name}`, `GET /groups/:id`,
+  `POST /groups/:id/members/add|remove`, `GET|POST /groups/:id/messages`
+  (`?after=<id>&limit=100` for polling), `POST /groups/:id/leave`.
+- Private chat: `GET /chats`, `GET|POST /private/:uid/messages`
+  (`?after=<id>&limit=100` for polling).
+- Post visibility: `public` (server-wide, default) or `friends` (only author
+  and accepted friends). Guests only ever see `public` posts.
+
+The `chat` package uses `chat` interactively or CLI subcommands (`register`,
+`login`, `logout`, `whoami`, `feed`, `post`, `view`, `like`, `comment`,
+`users`, `friends`, `addfriend`, `accept`, `reject`, `blocks`, `block`,
+`unblock`, `groups`, `gnew`, `ginfo`, `gadd`, `gleave`, `gmsgs`, `gsend`,
+`chats`, `pm`, `msgs`, `server`). Session is saved to `/chat.session`; a custom
+server URL can be set with `chat server <url>` or `/chat.server`.
 
 Typical component probe:
 
