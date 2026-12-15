@@ -205,13 +205,18 @@ Useful component types and APIs:
     `down=0`, `up=1`, `back=2`, `front=3`; `turn(clockwise:boolean)`.
   - Actions: `swing(side)`, `use(side)`, `place(side)`, `drop(side, count)`,
     `suck(side, count)`.
-  - Status: `name()`, `energy()`, `maxEnergy()`, `durability()`,
-    `inventorySize()`, `getLightColor()`, `select(slot)`.
+  - Status: `name()`, `durability()`, `inventorySize()`, `getLightColor()`,
+    `select(slot)`. Real OC does not expose `energy()`/`maxEnergy()` on the
+    component proxy; read energy inside the robot/controller machine with
+    `computer.energy()` / `computer.maxEnergy()` (the apps also fall back to
+    `component.mods.getEnergy()` on emulator Mods devices).
 - **Drone (`drone`)**
   - Movement: `move(dx, dy, dz)` sets a target offset; read
     `getOffset()`, `getVelocity()`, `getMaxVelocity()`,
     `getAcceleration()`, `setAcceleration(v)`.
-  - Same agent actions (`swing`, `use`, `place`, `drop`, `suck`) and energy.
+  - Same agent actions (`swing`, `use`, `place`, `drop`, `suck`). Energy is
+    read via `computer.energy()` / `computer.maxEnergy()` (not a drone
+    component callback).
 - **System**
   - `component.list("filesystem")` + `getLabel`/`spaceUsed`/`spaceTotal`,
     `component.list("gpu")`, `component.list("internet")`.
