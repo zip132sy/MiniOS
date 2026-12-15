@@ -276,8 +276,13 @@ Rules and conventions:
 - Other useful commands: `pkg list` (`*` installed, `^` update available),
   `pkg search <word...>` / `pkg find <word...>` (case-insensitive search in
   names and descriptions; all words must match),
-  `pkg info <name>`, `pkg outdated`/`pkg check`, `pkg upgrade [name...]`,
-  `pkg remove <name...>`, `pkg update`. A missing package name during
+  `pkg info <name>`, `pkg outdated`/`pkg check` (only check/print available
+  updates), `pkg upgrade [name...]` (install updates manually),
+  `pkg remove <name...>`, `pkg update` (refresh the index and automatically
+  install every available update). Package downloads use cache-busting
+  headers/query parameters; a package is only marked updated after its new
+  file loads successfully, otherwise the old file is restored and `bad` is
+  reported. A missing package name during
   `pkg install` prints `dep <name>` with a close-match suggestion when one
   exists (for example `dep rebot (robot?)`).
 

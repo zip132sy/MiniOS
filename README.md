@@ -51,7 +51,7 @@ pkg                     list packages (* installed, ^ update available)
 pkg search <word...>    search package names and descriptions
 pkg info <name>         details, dependencies and installed version
 pkg install <name...>   install packages and resolve dependencies
-pkg update              refresh index and list available updates
+pkg update              refresh index and automatically install all updates
 pkg outdated            list installed packages with newer versions
 pkg upgrade [name...]   update outdated packages (all when omitted)
 pkg remove <name...>    uninstall packages
