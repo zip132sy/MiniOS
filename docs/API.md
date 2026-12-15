@@ -272,6 +272,13 @@ users and denies comments, likes, friend requests and private messages.
 - Settings: `GET /settings`, `POST /settings {hide_blocked_public}` (default
   `true`: hide blacklisted users from the `public` feed; settings off still
   blocks interactions and `all` feed already hides blacklisted users).
+- Server status: `GET /status` (public: `online`, `db_ok`, `db_latency_ms`,
+  `error_count`, `last_error_at`); `GET /admin/status` (Admin/Owner: detailed
+  runtime/database metrics plus current settings).
+- Registration limit: each IP may register at most `max_accounts_per_ip`
+  accounts (default `2`, `0` disables the limit; excess returns `429`).
+  `POST /admin/settings {max_accounts_per_ip}` (Admin/Owner, integer 0-1000)
+  changes it live from the admin console.
 - Groups: `GET /groups`, `POST /groups {name}`, `GET /groups/:id`,
   `POST /groups/:id/members/add|remove`, `GET|POST /groups/:id/messages`
   (`?after=<id>&limit=100` for polling), `POST /groups/:id/leave`.
