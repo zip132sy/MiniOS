@@ -262,7 +262,9 @@ users and denies comments, likes, friend requests and private messages.
 - Admin console (Admin or Owner): `GET /admin/stats`, `GET /admin/users?q=`,
   `GET /admin/posts?q=`, `GET /admin/comments?q=`,
   `POST /admin/posts/:id/delete`, `POST /admin/comments/:id/delete`.
-  Owner-only: `POST /admin/users/role {uid, role}` (cannot change own role).
+  Owner-only: `POST /admin/users/role {uid, role}` (role can only be `User`
+  or `Admin`; there is exactly one `Owner`, created once via
+  `/admin/claim-owner`; cannot change own role or assign a second Owner).
 - Posts: `GET /posts?scope=all|public|friends|mine&limit=30&before=`,
   `POST /posts {content,visibility}`, `GET /posts/:id`,
   `POST /posts/:id/comments {content}`, `POST /posts/:id/like` (toggle),
