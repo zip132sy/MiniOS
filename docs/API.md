@@ -250,8 +250,19 @@ Guests (no token) can read public posts and comments, but all write/social
 endpoints return `401 login required`. A block hides posts between the two
 users and denies comments, likes, friend requests and private messages.
 
-- Accounts: `POST /register {username,password}`, `POST /login {uid,password}`,
-  `GET /me`, `POST /me/rename {username}`, `GET /users?q=`, `GET /users/:uid`.
+- Accounts: `POST /register {username,password}`, `POST /login` with
+  `{username|account|uid, password}`, `GET /me`, `POST /me/rename {username}`,
+  `GET /users?q=`, `GET /users/:uid`. New accounts default to the `User` role.
+- Roles / nameplates: every user has `role` in `User | Admin | Owner`
+  (returned by login/me/posts/comments/messages/users/friends/groups/admin APIs
+  and rendered as a nameplate in the web UI).
+- Owner bootstrap: `GET /setup/status` reports `needs_owner` and whether the
+  `OWNER_ACTIVATION_CODE` Worker secret is configured; `POST /admin/claim-owner
+  {code}` promotes the logged-in account to `Owner` once when no Owner exists.
+- Admin console (Admin or Owner): `GET /admin/stats`, `GET /admin/users?q=`,
+  `GET /admin/posts?q=`, `GET /admin/comments?q=`,
+  `POST /admin/posts/:id/delete`, `POST /admin/comments/:id/delete`.
+  Owner-only: `POST /admin/users/role {uid, role}` (cannot change own role).
 - Posts: `GET /posts?scope=all|public|friends|mine&limit=30&before=`,
   `POST /posts {content,visibility}`, `GET /posts/:id`,
   `POST /posts/:id/comments {content}`, `POST /posts/:id/like` (toggle),
