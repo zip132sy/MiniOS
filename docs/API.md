@@ -235,7 +235,12 @@ Useful component types and APIs:
 ### MiniOS Chat server (`chat` package)
 
 The social backend is a Cloudflare Worker with D1 storage at
-`https://m.zip132sy.asia/chat` (fallback `https://minios-chat.1781163812.workers.dev`).
+`https://m.zip132sy.asia/chat` (fallback `https://minios-chat.1781163812.workers.dev`),
+and a browser UI at `https://m.zip132sy.asia/chat/` (login/register, Markdown
+feed, comments/likes, friends, blacklist, groups and private chat).
+Post/comment/message content is Markdown (headings, **bold**, *italic*,
+`code`, fenced blocks, lists, blockquotes, links, images); both the web UI and
+the MiniOS `chat` app render it safely.
 Requests are JSON; mutations use `POST`, reads use `GET`. Authenticated
 requests send `Authorization: Bearer <token>`. `POST /register` and
 `POST /login` return a unique `uid` and `token`; usernames are not unique.
