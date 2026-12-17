@@ -57,7 +57,18 @@ pkg outdated            list installed packages with newer versions
 pkg upgrade [name...]   update outdated packages (all when omitted)
 pkg remove <name...>    uninstall packages
 pkg installed           list installed packages with versions
+pkg source              list package sources (custom + official)
+pkg source add <url>    add a custom package source base URL
+pkg source remove <n|url>  remove a custom source (by index or URL)
+pkg source clear        remove all custom sources
 ```
+
+A custom source is any `http://` or `https://` base URL that serves the same
+`index.lua` + `pkgs/*.lua` layout as the official repository. Custom sources
+are saved in `/packages/.sources`, are checked before the official source
+(so they can add packages or override same-named packages), and their indexes
+are cached under `/packages/.idx.<hash>`. Package entries may also point
+`file` at a full `http(s)://` URL.
 
 Installing an app automatically installs its missing dependencies; installed
 up-to-date dependencies are skipped, and an outdated dependency asks before

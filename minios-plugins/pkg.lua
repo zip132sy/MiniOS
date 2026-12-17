@@ -11,12 +11,17 @@
 --   pkg outdated            list installed packages with newer versions
 --   pkg upgrade [name...]   update outdated packages (all when no name given)
 --   pkg update              refresh index and install all available updates
+--   pkg source              list package sources (custom + built-in)
+--   pkg source add <url>    add a custom package source (tried before built-in)
+--   pkg source remove <n|url> | clear
 local it=fd("internet")
 local BASES={
-  "https://raw.githubusercontent.com/zip132sy/minios-packages/main/",
-  "https://gitee.com/zip132sy/minios-packages/raw/main/",
+  "https://raw.githubusercontent.com/zip132sy/minios-packages/main",
+  "https://gitee.com/zip132sy/minios-packages/raw/main",
 }
 local IDX_PATH="/packages/.index"
+local SRC_PATH="/packages/.sources"
+local UA="MiniOS-Pkg/1.0"
 local function TR(en, zh, ...)
   local s = LANG == "zh" and zh or en
   if select("#", ...) > 0 then return string.format(s, ...) end
@@ -45,24 +50,100 @@ local function stamp()
   return tostring(t or math.floor(computer.uptime()*1000))
 end
 
-local function dl(path,ver)
-  if not it then return nil end
-  local q=(ver and("?v="..tostring(ver)))or""
-  local hdrs={["Cache-Control"]="no-cache",["Pragma"]="no-cache"}
-  for _,b in ipairs(BASES)do
-    local h=it.request(b..path..q,nil,hdrs)
-    if h then
-      local good=true
-      if h.response then
-        local o,c=pcall(h.response)
-        if o and c and c~=200 then good=false end
+local function trim(s)
+  return (tostring(s or ""):match("^%s*(.-)%s*$"))
+end
+
+local function normBase(u)
+  u=trim(u)
+  if u==""then return nil end
+  if not u:match("^https?://")then return nil end
+  u=u:gsub("/+$",""):gsub("/index%.lua$","")
+  return u
+end
+
+local function hash(s)
+  local h=5381
+  for i=1,#s do h=(h*33+s:byte(i))%2147483647 end
+  return string.format("%x",h)
+end
+
+local CUSTOM
+local function customSources()
+  if CUSTOM then return CUSTOM end
+  CUSTOM={}
+  local d=R(SRC_PATH)
+  if d then
+    for line in d:gmatch("[^\n]+")do
+      local u=normBase(line)
+      if u then
+        local dup=false
+        for _,x in ipairs(CUSTOM)do if x==u then dup=true break end end
+        if not dup then CUSTOM[#CUSTOM+1]=u end
       end
-      if good then
-        local d=rd(h)
-        if d~=""then return d end
-      elseif h.close then h.close()end
     end
   end
+  return CUSTOM
+end
+
+local function saveSources()
+  if not fs.isDirectory("/packages")then pcall(fs.makeDirectory,"/packages")end
+  local t={}
+  for _,u in ipairs(customSources())do t[#t+1]=u end
+  return V(SRC_PATH,#t>0 and(table.concat(t,"\n").."\n")or"")
+end
+
+-- Logical sources: custom sources first, then the official repository (mirrors).
+local function sourceList()
+  local out={}
+  for _,u in ipairs(customSources())do out[#out+1]={id=u,custom=true}end
+  out[#out+1]={id="official",custom=false}
+  return out
+end
+
+local function withQuery(url,ver)
+  if not ver then return url end
+  local sep=url:find("?",1,true)and"&"or"?"
+  return url..sep.."v="..tostring(ver)
+end
+
+local function fetchURL(url)
+  if not it then return nil end
+  local hdrs={["Cache-Control"]="no-cache",["Pragma"]="no-cache",["User-Agent"]=UA}
+  local ok,h=pcall(it.request,url,nil,hdrs)
+  if not ok or not h then return nil end
+  local good=true
+  if h.response then
+    local o,c=pcall(h.response)
+    if o and c and c~=200 then good=false end
+  end
+  if not good then
+    if h.close then pcall(h.close)end
+    return nil
+  end
+  local d=rd(h)
+  if d~=""then return d end
+end
+
+local function dlBase(base,path,ver)
+  return fetchURL(withQuery(base.."/"..(path:gsub("^/+","")),ver))
+end
+
+local function dl(path,ver,bases)
+  if not it then return nil end
+  local seen={}
+  for _,b in ipairs(bases or BASES)do
+    if b and not seen[b]then
+      seen[b]=true
+      local d=dlBase(b,path,ver)
+      if d then return d end
+    end
+  end
+end
+
+local function idxCachePath(id)
+  if id=="official"then return IDX_PATH end
+  return "/packages/.idx."..hash(id)
 end
 
 local INDEX
@@ -74,18 +155,65 @@ local function parseIndex(txt)
   if ok and type(t)=="table"then return t end
 end
 
+-- Returns index text, didFetch. Cached text is reused unless refresh is true;
+-- when a refresh fails the previous cached copy for that source is kept.
+local function sourceIndexText(src,refresh)
+  local cp=idxCachePath(src.id)
+  local txt
+  if not refresh then
+    txt=R(cp)
+    if txt and txt~=""and parseIndex(txt)then return txt,false end
+  end
+  local q="i"..stamp()
+  local fetched
+  if src.custom then
+    fetched=dlBase(src.id,"index.lua",q)
+  else
+    for _,b in ipairs(BASES)do
+      fetched=dlBase(b,"index.lua",q)
+      if fetched then break end
+    end
+  end
+  if fetched and parseIndex(fetched)then
+    if not fs.isDirectory("/packages")then pcall(fs.makeDirectory,"/packages")end
+    V(cp,fetched)
+    return fetched,true
+  end
+  if refresh then
+    local old=R(cp)
+    if old and old~=""and parseIndex(old)then return old,false end
+  end
+end
+
 local function index(refresh)
   if INDEX and not refresh then return INDEX end
-  if not refresh then
-    local cached=R(IDX_PATH)
-    if cached then INDEX=parseIndex(cached) end
-    if INDEX then return INDEX end
+  local merged={}
+  local fetched=0
+  local gotAny=false
+  for _,src in ipairs(sourceList())do
+    local txt,did=sourceIndexText(src,refresh)
+    if did then fetched=fetched+1 end
+    local idx=parseIndex(txt)
+    if idx then
+      gotAny=true
+      for n,e in pairs(idx)do
+        if type(e)=="table"and not merged[n]then
+          local c={}
+          for k,v in pairs(e)do c[k]=v end
+          if type(c.deps)=="table"then
+            local d={}
+            for i,x in ipairs(c.deps)do d[i]=x end
+            c.deps=d
+          end
+          c.source=src.id
+          merged[n]=c
+        end
+      end
+    end
   end
-  local txt=dl("index.lua","i"..stamp())
-  if not txt then return nil end
-  if not fs.isDirectory("/packages")then fs.makeDirectory("/packages")end
-  V(IDX_PATH,txt)
-  INDEX=parseIndex(txt)
+  if refresh and fetched==0 then return nil end
+  if not gotAny then return nil end
+  INDEX=merged
   return INDEX
 end
 
@@ -247,8 +375,18 @@ local function loadFile(path)
   return ok
 end
 
+local function dlEntry(n,e)
+  local ver=tostring(e.ver or"").."-"..stamp()
+  local file=trim(e.file or("pkgs/"..n..".lua"))
+  if file:match("^https?://")then return fetchURL(withQuery(file,ver))end
+  if e.source and e.source~="official"then
+    return dlBase(e.source,file,ver)
+  end
+  return dl(file,ver,BASES)
+end
+
 local function installOne(n,e)
-  local d=dl(e.file or("pkgs/"..n..".lua"),tostring(e.ver or"").."-"..stamp())
+  local d=dlEntry(n,e)
   if not d then W(n.." failed\n")return false end
   local path="/packages/"..n..".lua"
   local old=R(path)
@@ -397,6 +535,70 @@ D.pkg=function(a)
       if o then W(TR("installed %s (update %s)\n","已安装 %s (可更新 %s)\n",tostring(cur),tostring(new)))
       else W(TR("installed %s\n","已安装 %s\n",tostring(cur or e.ver or"?")))end
     else W(TR("not installed\n","未安装\n"))end
+    if e.source then
+      W(TR("source: %s (%s)\n","来源: %s (%s)\n",tostring(e.source),e.source=="official"and TR("built-in","内置")or TR("custom","自定义")))
+    end
+    return
+  end
+  if sub=="source"or sub=="sources"or sub=="repo"then
+    local ac,arg=rest:match("^%s*(%S*)%s*(.*)$")
+    ac=(ac or""):lower()
+    arg=arg or""
+    if ac==""or ac=="list"then
+      local cs=customSources()
+      W(TR("Package sources:\n","应用源:\n"))
+      if #cs==0 then W(TR("  (no custom sources)\n","  （暂无自定义源）\n"))
+      else
+        for i,u in ipairs(cs)do W(("%d. [%s] %s\n"):format(i,TR("custom","自定义"),u))end
+      end
+      W(TR("official (built-in):\n","官方（内置）:\n"))
+      for _,b in ipairs(BASES)do W("  - "..b.."\n")end
+      return
+    end
+    if ac=="add"or ac=="set"then
+      local u=normBase(arg)
+      if not u then W(TR("invalid url (need http:// or https://)\n","无效地址（需要 http:// 或 https://）\n"))return end
+      local cs=customSources()
+      for _,x in ipairs(cs)do
+        if x==u then W(TR("source already exists: ","应用源已存在: ")..u.."\n")return end
+      end
+      cs[#cs+1]=u
+      saveSources()
+      INDEX=nil
+      local txt=sourceIndexText({id=u,custom=true},true)
+      if txt then W(TR("source added: %s (index ok)\n","已添加应用源: %s（索引已更新）\n",u))
+      else W(TR("source added: %s (index fetch failed, run pkg update later)\n","已添加应用源: %s（索引获取失败，稍后可运行 pkg update）\n",u))end
+      return
+    end
+    if ac=="remove"or ac=="rm"or ac=="del"then
+      local cs=customSources()
+      local target=normBase(arg)
+      local idx,found=tonumber(arg),nil
+      if idx and idx>=1 and idx<=#cs and not arg:match("%.")then
+        found=cs[idx]
+      elseif target then
+        for _,x in ipairs(cs)do if x==target then found=x break end end
+      end
+      if not found then W(TR("source not found: ","应用源不存在: ")..tostring(arg).."\n")return end
+      for i=1,#cs do
+        if cs[i]==found then table.remove(cs,i) break end
+      end
+      saveSources()
+      INDEX=nil
+      pcall(fs.remove,idxCachePath(found))
+      W(TR("source removed: ","已移除应用源: ")..found.."\n")
+      return
+    end
+    if ac=="clear"or ac=="reset"then
+      local cs=customSources()
+      for _,u in ipairs(cs)do pcall(fs.remove,idxCachePath(u))end
+      for i=#cs,1,-1 do cs[i]=nil end
+      saveSources()
+      INDEX=nil
+      W(TR("custom sources cleared\n","已清空自定义应用源\n"))
+      return
+    end
+    W(TR("usage: pkg source [list|add <url>|remove <n|url>|clear]\n","用法: pkg source [list|add <地址>|remove <序号|地址>|clear]\n"))
     return
   end
   if sub=="outdated"or sub=="check"then
@@ -473,7 +675,7 @@ D.pkg=function(a)
     end
     return
   end
-  W(TR("pkg [list|search|installed|outdated|info|install|upgrade|remove|update]\n","用法: pkg [list|search|installed|outdated|info|install|upgrade|remove|update]\n"))
+  W(TR("pkg [list|search|installed|outdated|info|install|upgrade|remove|update|source]\n","用法: pkg [list|search|installed|outdated|info|install|upgrade|remove|update|source]\n"))
 end
 
 -- load already installed packages at boot
