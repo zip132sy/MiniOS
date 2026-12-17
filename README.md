@@ -19,7 +19,7 @@ loads its features from disk toolkits (`/toolkits/*.lua`) and packages
   - `nano.lua` - full-screen editor
   - `mount.lua` - drive letters (`R:`, `C:`, ...), `mount`
   - `text.lua` - `sed`, `cut`, `uniq`, `diff`, `hex`
-  - `sh.lua` - line editing, TAB completion (commands, paths, `$ENV`; ambiguous matches open a selection menu), history, aliases, pipes, redirects, `&&`/`||`, mouse-wheel scrollback
+  - `sh.lua` - line editing, TAB completion (commands, paths, `$ENV`, and command arguments/options such as `mines <easy|medium|hard>`, `lang <en|zh>`, `pkg <subcommand|package>`, `chat <subcommand>`, `ping -c`, `wget -f`; ambiguous matches open a selection menu), history, aliases, pipes, redirects, `&&`/`||`, mouse-wheel scrollback
   - `pkg.lua` - package manager
 - `docs/API.md` - API and toolkit/package development guide
 

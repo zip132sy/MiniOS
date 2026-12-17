@@ -37,7 +37,7 @@ are stored as `/packages/<name>.ver`.
 | `R` | `R(path)` | Read a whole file, returns string or `nil` when missing/unreadable. |
 | `V` | `V(path, data)` | Write a whole file, returns `true` or `false`/`nil`. |
 | `A` | `A(path)` | Normalize a path relative to `P`; resolves `.`/`..`; `mount.lua` also handles drive letters such as `C:/x`. |
-| `I` | `I()` | Read a line from the keyboard (blocking). `sh.lua` adds history/line editing and TAB completion (commands, paths, `$ENV`; ambiguous matches open a selection menu). |
+| `I` | `I()` | Read a line from the keyboard (blocking). `sh.lua` adds history/line editing and TAB completion for commands, paths, `$ENV` and command arguments/options (`pkg`, `chat`, `mines`, `lang`, `ping -c`, `wget -f`, package names); ambiguous matches open a selection menu. |
 | `fd` | `fd(type)` | Return the first component proxy of the given type, or `nil`. |
 | `lf` | `lf(path)` | Load and run a Lua file on the current filesystem (with `A(path)`). |
 | `fs` | table | Current filesystem proxy (`list`, `isDirectory`, `makeDirectory`, `open`, `read`, `write`, `close`, `remove`, `spaceUsed`, `spaceTotal`, `getLabel`). |
