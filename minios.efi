@@ -59,11 +59,11 @@ D.echo=function(a)local t,f=a:match("(.-)%s*>%s*(%S+)$")if t then V(A(f),t.."\n"
 D.mkdir=function(a)local p=A(a)if not fs.makeDirectory(p)then W"er\n"end end
 D.rm=function(a)local p=A(a)if not fs.remove(p)then W"er\n"end end
 D.install=function(a)local i=fd("internet")if not i then W"ne\n"return end
-local b=a~=""and a or"https://m.zip132sy.asia/"W"dl\n"local h,e=i.request(b.."net.lua")if not h then W("rq "..tostring(e).."\n")return end
-local d,r=""for i=1,600 do local c,x=h.read(4096)if not c then r=x break end d=d..c if c==""then computer.pullSignal(.1)end end
-if d==""then W("to "..tostring(r or h.response()).."\n")return end
-local f=load(d)if not f then W"bd\n"return end
-pcall(f)pcall(installall,a)end
+W"dl\n"local s=a~=""and a.."net.lua"or"https://gitee.com/zip132sy/MiniOS/raw/main/minios-plugins/net.lua"
+for k=1,2 do local d,h="",i.request(s)if h then for j=1,600 do local c=h.read(4096)if not c then break end d=d..c if c==""then computer.pullSignal(.1)end end end
+if d~=""then local f=load(d)if f then pcall(f)pcall(installall,a)return end end
+s=s:gsub("gitee.com/(.-)/raw/","raw.githubusercontent.com/%1/")end
+end
 D.reboot=function()computer.shutdown(1)end
 D.shutdown=function()computer.shutdown()end
 pcall(function()for _,f in pairs(fs.list("/toolkits"))do if f:match"%.lua$"then pcall(lf,"/toolkits/"..f)end end end)pcall(lf,"/boot.lua")L()W"MiniOS\n"D.help()while 1 do

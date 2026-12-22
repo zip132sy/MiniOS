@@ -39,8 +39,8 @@ loads its features from disk toolkits (`/toolkits/*.lua`) and packages
    `update` downloads `minios.efi`, flashes the EEPROM, refreshes `/toolkits/`
    and reboots.
 
-The default download mirror is `https://m.zip132sy.asia/`, with raw fallback
-to this repository on GitHub and Gitee.
+`install` and `update` download from this repository on Gitee, with GitHub raw
+as the fallback source (both for the `net.lua` bootstrap and the toolkits/core).
 
 ## Package manager
 
