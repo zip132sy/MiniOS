@@ -225,12 +225,15 @@ D.unb64=function(a)
 end
 
 -- Free bytes on the current filesystem, using the OpenComputers filesystem API
--- (spaceTotal/spaceUsed). Returns nil when the volume does not report capacity.
+-- (spaceTotal/spaceUsed). Returns nil when the volume does not report capacity
+-- (some filesystems report 0/0 or do not implement the methods).
 local function freeBytes()
   local okT,total=pcall(function() return fs.spaceTotal() end)
   local okU,used=pcall(function() return fs.spaceUsed() end)
-  if okT and okU and type(total)=="number"and type(used)=="number"then
-    return total-used
+  if okT and okU and type(total)=="number"and type(used)=="number"and total>0 and used>=0 then
+    local f=total-used
+    if f<0 then f=0 end
+    return f
   end
 end
 
@@ -249,17 +252,17 @@ local function writeRaw(path,data)
   return R(path)==data
 end
 
--- Space-aware, rollback-safe file write for toolkits (especially floppies with
--- 512 KB and per-file overhead). Never leaves an existing file truncated on
--- failure: the previous content is restored when possible.
+-- Rollback-safe file write for toolkits. The write is attempted first because
+-- some filesystems misreport spaceTotal/spaceUsed (e.g. 0/0); the free-space
+-- check is only used afterwards to classify a failed write as "full".
 local function writeSafe(path,data)
   local old=R(path)
-  local need=#data-(old and #old or 0)+(old and 0 or 512)
-  local free=freeBytes()
-  if free and free<need then return false,"space" end
   if writeRaw(path,data)then return true end
   if old then writeRaw(path,old)
   else pcall(function() fs.remove(path) end)end
+  local need=#data-(old and #old or 0)+(old and 0 or 512)
+  local free=freeBytes()
+  if free and free<need then return false,"space" end
   return false,"fail"
 end
 
