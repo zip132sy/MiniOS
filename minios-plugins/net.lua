@@ -266,15 +266,16 @@ end
 -- Download every toolkit into /toolkits and load them afterwards.
 -- Writes important toolkits first (pkg, sh, ...) so a nearly full floppy still
 -- ends up with a working package manager; loading keeps the original order.
--- install            -> Gitee (MiniOS repo raw fallback: GitHub)
+-- install            -> https://m.zip132sy.asia/ (Gitee / GitHub raw fallback)
 -- install <base-url> -> custom mirror directory (must end with /)
 D.installall=nil
 function installall(a)
   if not it then W"nw\n"return end
-  local G="https://gitee.com/zip132sy/MiniOS/raw/main/minios-plugins/"
-  local B={a~=""and a or G}
+  local M="https://m.zip132sy.asia/"
+  local B={a~=""and a or M}
   if a==""then
-    B[2]="https://raw.githubusercontent.com/zip132sy/MiniOS/main/minios-plugins/"
+    B[2]="https://gitee.com/zip132sy/MiniOS/raw/main/minios-plugins/"
+    B[3]="https://raw.githubusercontent.com/zip132sy/MiniOS/main/minios-plugins/"
   end
   if not fs.isDirectory("/toolkits")then fs.makeDirectory("/toolkits")end
   local order={"pkg","sh","lang","net","mount","files","sys","nano","text","repl"}
@@ -312,10 +313,9 @@ D.install=function(a)installall(a)end
 -- refresh every toolkit and reboot so the new core takes effect.
 D.update=function(a)
   if not it then W"nw\n"return end
-  local G="https://gitee.com/zip132sy/MiniOS/raw/main/"
-  local base=a~=""and(a:sub(-1)=="/"and a or a.."/")or G
-  local U={base.."minios.efi","https://raw.githubusercontent.com/zip132sy/MiniOS/main/minios.efi"}
-  if base~=G then U[3]=G.."minios.efi" end
+  local M="https://m.zip132sy.asia/"
+  local base=a~=""and(a:sub(-1)=="/"and a or a.."/")or M
+  local U={base.."minios.efi","https://gitee.com/zip132sy/MiniOS/raw/main/minios.efi","https://raw.githubusercontent.com/zip132sy/MiniOS/main/minios.efi"}
   local core
   for _,u in ipairs(U)do
     local h=it.request(u)
