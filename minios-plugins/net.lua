@@ -291,7 +291,7 @@ function installall(a)
       local h=it.request(u)
       if h then
         local x=rd(h)
-        if x~=""then d=x break end
+        if x~=""and load(x)then d=x break end
       end
     end
     if d and d~=""then

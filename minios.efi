@@ -1,5 +1,5 @@
 --MiniOS
-local C=component local o=computer local J=table.concat
+local C,o,J=component,computer,table.concat
 function fd(t)local a=C.list(t)()return a and C.proxy(a)end
 local g=fd"gpu"if not g then return end
 local u=unicode
@@ -25,7 +25,7 @@ end
 fs=C.proxy(fd"eeprom".getData()or"")or fd"filesystem"or ram
 local w,h=g.getResolution()local x,y=1,1;function S()g.copy(1,2,w,h-1,0,-1)g.fill(1,h,w,1," ")end
 function N()x=1y=y+1if y>h then S()y=h end end
-function W(s)for i=1,u.len(s)do local c=u.sub(s,i,i)if c=="\n"then N()else local k=u.wlen and u.wlen(c)or 1 if x+k-1>w then N()end g.set(x,y,c)x=x+k end end
+function W(s)for i=1,u.len(s)do local c=u.sub(s,i,i)if c=="\n"then N()else local k=u.wlen(c)or 1 if x+k-1>w then N()end g.set(x,y,c)x=x+k end end
 end
 function L()g.fill(1,1,w,h," ")x=1y=1 end
 function R(p)local f=fs.open(p,"r")if not f then return end
@@ -60,10 +60,10 @@ D.rm=function(a)local p=A(a)if not fs.remove(p)then W"er\n"end end
 D.install=function(a)local i=fd"internet"if not i then W"ne\n"return end
 W"dl\n"local s=a~=""and a.."net.lua"or"https://m.zip132sy.asia/net.lua"
 local g="https://gitee.com/zip132sy/MiniOS/raw/main/minios-plugins/net.lua"
-for k=1,(a~=""and 1 or 3)do local d,h="",i.request(s)if h then for j=1,600 do local c=h.read(4096)if not c then break end d=d..c if c==""then o.pullSignal(.1)end end end
-if d~=""then local f=load(d)if f then pcall(f)pcall(installall,a)return end end
-s=k==1 and g or s:gsub("gitee.com/(.-)/raw/","raw.githubusercontent.com/%1/")end
-end
+for k=1,(a~=""and 1 or 3)do local d,h="",i.request(s)if h then for j=1,600 do local c=h.read(4096)if not c then break end d=d..c if#c<1then o.pullSignal(.1)end end end
+if d:find"installall"then local f=load(d)if f and pcall(f)then pcall(installall,a)return end end
+s=k<2 and g or s:gsub("gitee.com/(.-)/raw/","raw.githubusercontent.com/%1/")end
+W"er\n"end
 D.reboot=function()o.shutdown(1)end
 D.shutdown=function()o.shutdown()end
 pcall(function()for _,f in pairs(fs.list("/toolkits"))do if f:match"%.lua$"then pcall(lf,"/toolkits/"..f)end end end)pcall(lf,"/boot.lua")L()W"MiniOS\n"D.help()while 1 do
