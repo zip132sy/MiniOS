@@ -58,10 +58,10 @@ pkg outdated            list installed packages with newer versions
 pkg upgrade [name...]   update outdated packages (all when omitted)
 pkg remove <name...>    uninstall packages
 pkg installed           list installed packages with versions
-pkg source              list package sources (custom + official)
+pkg source              list package sources (custom + built-in reviewed + official)
 pkg source add <url>    add a custom package source base URL
-pkg source remove <n|url>  remove a custom source (by index or URL)
-pkg source clear        remove all custom sources
+pkg source remove <n|url>  remove a custom source (by index or URL; built-in sources cannot be removed)
+pkg source clear        remove all custom sources (built-in sources are kept)
 ```
 
 A custom source is any `http://` or `https://` base URL that serves the same
@@ -70,6 +70,12 @@ are saved in `/packages/.sources`, are checked before the official source
 (so they can add packages or override same-named packages), and their indexes
 are cached under `/packages/.idx.<hash>`. Package entries may also point
 `file` at a full `http(s)://` URL.
+
+The reviewed-package source `https://m.zip132sy.asia/devkit/repo` (packages
+approved through DevKit) is built in and works without `pkg source add`. It is
+fetched automatically after the official source (so official packages take
+precedence on same-named entries), is kept by `pkg source clear`, and cannot be
+removed manually.
 
 Installing an app automatically installs its missing dependencies; installed
 up-to-date dependencies are skipped, and an outdated dependency asks before
